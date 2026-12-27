@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>おてつだいポイント</title>
+<style>
+:root{--bg:#fff7ed;--card:#fff;--ink:#3b2f2a;--sub:#8a7a70;--c:#e8590c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN",sans-serif;max-width:460px;margin:auto;padding:12px 14px 32px}
+button{font:inherit;color:inherit;border:0;background:var(--card);border-radius:16px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.kids,.tabs{display:flex;gap:8px}
+.kids button,.tabs button{flex:1;padding:12px;font-weight:bold}
+.kids button.on{background:var(--c);color:#fff}
+.bal{background:var(--c);color:#fff;border-radius:22px;padding:18px;text-align:center;margin:12px 0}
+.bal b{font-size:64px;line-height:1.1}
+.tabs button.on{box-shadow:inset 0 0 0 3px var(--c)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.grid button{padding:14px 6px;box-shadow:0 2px 6px #0001}
+.grid i{display:block;font-size:40px;font-style:normal}
+.grid span{display:block;font-weight:bold;font-size:14px}
+.grid em{font-style:normal;color:var(--c);font-weight:bold}
+.grid button.no{opacity:.45}
+li{list-style:none;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:8px;display:flex;gap:8px;align-items:center}
+li span{flex:1}li small{display:block;color:var(--sub)}
+li button{background:var(--bg);padding:8px 10px;font-size:13px}
+.note{color:var(--sub);font-size:12px;text-align:center;margin-top:16px}
+</style>
+<style>
+body{background:#e3f6ff radial-gradient(#fff 3px,transparent 4px) 0 0/34px 34px}
+button{box-shadow:0 4px 0 #0002;transition:transform .1s}
+button:active{transform:translateY(3px) scale(.96);box-shadow:none}
+.kids button,.tabs button{border-radius:30px}
+.bal{position:relative;border:5px solid #fff;box-shadow:0 6px 0 #0002;border-radius:30px}
+#face{width:110px;height:110px;display:block;margin:auto;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(4deg)}}
+.grid button{border:3px solid #fff;border-radius:24px}
+.grid button:nth-child(4n+1){background:#fff3bf}.grid button:nth-child(4n+2){background:#d3f9d8}
+.grid button:nth-child(4n+3){background:#ffdeeb}.grid button:nth-child(4n){background:#d0ebff}
+.edit{display:block;width:100%;padding:12px;margin-top:16px;font-weight:bold}
+h2{font-size:16px;margin-top:18px}
+.row{display:flex;gap:6px;background:#fff;border-radius:14px;padding:8px;margin-top:8px}
+.row input{font:inherit;font-size:16px;border:2px solid #ddd;border-radius:10px;padding:8px;min-width:0}
+.row .ic{width:48px;text-align:center}.row .nm{flex:1}.row .pn{width:64px}
+.row button{padding:0 10px;background:#ffe3e3}
+.conf{position:fixed;top:-20px;font-size:28px;pointer-events:none;z-index:9;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+</style>
+<div class="kids" id="kids"></div>
+<div class="bal"><div id="face"></div><div id="who"></div><b id="pt">0</b> ポイント</div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+<button class="edit" id="ed">✏️ おてつだい・ごほうびを編集</button>
+<p class="note">きろくは ふたりのiPhoneで共有されます</p>
+
+<style>
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:24px}
+#modal div{background:#fff;border-radius:22px;padding:24px;text-align:center;width:100%;max-width:340px}
+#modal i{font-size:72px;font-style:normal;display:block;animation:pop .4s}
+#modal p{font-size:19px;font-weight:bold;margin:10px 0 18px}
+#modal button{padding:14px 20px;margin:4px;background:var(--bg);font-weight:bold}
+#modal button.go{background:var(--c);color:#fff}
+@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.2)}}
+</style>
+<div id="modal"><div><i id="mi"></i><p id="mp"></p><button id="mc">やめる</button><button class="go" id="mo">OK</button></div></div>
+
+<style>
+#login{position:fixed;inset:0;background:#e3f6ff;display:none;flex-direction:column;justify-content:center;gap:12px;padding:28px;z-index:5}
+#login input,#login button{font:inherit;font-size:16px;padding:14px;border-radius:14px;border:2px solid #ddd}
+#login button{background:#e8590c;color:#fff;border:0;font-weight:bold}
+</style>
+<form id="login"><h2>おてつだいポイント</h2><input id="em" type="email" placeholder="メールアドレス" autocomplete="username" required><input id="pw" type="password" placeholder="パスワード" autocomplete="current-password" required><button>ログイン</button><p id="err"></p></form>
+<script src="config.js"></script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getFirestore,doc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+const COLORS=['#e8590c','#d6336c'],MARKS=['🍊','🍑'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const items=a=>a.map(([i,n,p],x)=>({id:'d'+n+x,i,n,p}));
+const defaults=()=>({names:['こども1','こども2'],bal:[0,0],log:[],
+ earn:items([['🛏️','ふとんをたたむ',10],['🍽️','しょっきをかたづける',10],['👟','くつをならべる',5],['🍚','おこめをとぐ',20],['🛁','おふろをいれる',15],['🗑️','ゴミをすてる',10],['🧸','おへやをかたづける',20]]),
+ use:items([['🎮','ゲーム 15ふん',30],['📺','YouTube 15ふん',30],['🍪','おかし 1かい',20]])});
+let S=defaults(),kid=0,tab=0,pending=null,editing=false,ref,db,ready=false,busy=false;
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,on,fn){const b=el('button',text,on?'on':'');b.onclick=fn;return b}
+// オリジナルの実のキャラクター
+const face=(body,cheek)=>'<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M52 18Q66 0 82 10Q70 26 52 18" fill="#51cf66"/><path d="M50 22l2-10" stroke="#5c3d1e" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="57" r="38" fill="'+body+'" stroke="#fff" stroke-width="4"/><circle cx="37" cy="52" r="5" fill="#3b2f2a"/><circle cx="63" cy="52" r="5" fill="#3b2f2a"/><ellipse cx="27" cy="65" rx="7" ry="4" fill="'+cheek+'"/><ellipse cx="73" cy="65" rx="7" ry="4" fill="'+cheek+'"/><path d="M40 66Q50 80 60 66" fill="#c92a2a"/></svg>';
+const FACES=[face('#ffd43b','#ff922b'),face('#ffa94d','#f06595')];
+function confetti(){for(let n=0;n<24;n++){const c=document.createElement('span');c.className='conf';c.textContent=['⭐','🌸','🎈','✨','🍊'][n%5];c.style.left=Math.random()*95+'vw';c.style.animationDelay=Math.random()*.5+'s';document.body.append(c);setTimeout(()=>c.remove(),2300)}}
+
+// 2台の操作がぶつからないように、毎回最新のデータを読んでから書き込む
+async function change(fn){
+  if(!ready||busy)return false;busy=true;
+  try{await runTransaction(db,async t=>{const d=await t.get(ref),x=d.exists()?JSON.parse(d.data().json):defaults();fn(x);t.set(ref,{json:JSON.stringify(x)})});return true}
+  catch(e){notice('⚠️','保存できませんでした。通信を確認してください（'+(e.code||e.message)+'）');return false}
+  finally{busy=false}
+}
+function editor(){
+  const box=el('div');
+  box.append(el('h2','👧 なまえ'));
+  S.names.forEach((name,k)=>{const row=el('div',null,'row'),f=el('input',null,'nm');f.value=name;f.setAttribute('aria-label','なまえ');
+    f.onchange=()=>{const v=f.value.trim();if(v)change(x=>{x.names[k]=v})};row.append(f);box.append(row)});
+  [['⭐ おてつだい','earn'],['🎁 ごほうび','use']].forEach(([title,key])=>{
+    box.append(el('h2',title));
+    S[key].forEach(it=>{
+      const row=el('div',null,'row');
+      [['ic','i','絵文字'],['nm','n','名前'],['pn','p','ポイント']].forEach(([c,p,label])=>{const f=el('input',null,c);f.value=it[p];f.setAttribute('aria-label',label);if(p==='p'){f.type='number';f.inputMode='numeric'}
+        f.onchange=()=>{const v=p==='p'?Math.round(Number(f.value)):f.value.trim();if(p==='p'?v>0:v)change(x=>{const t=x[key].find(y=>y.id===it.id);if(t)t[p]=v});else f.value=it[p]};row.append(f)});
+      row.append(btn('🗑',false,()=>ask2('🗑️','「'+it.n+'」を削除する？',()=>change(x=>{x[key]=x[key].filter(y=>y.id!==it.id)}))));
+      box.append(row)});
+    const add=btn('＋ 追加する',false,()=>change(x=>{x[key].push({id:uid(),i:'⭐',n:'あたらしい項目',p:10})}));add.className='edit';box.append(add)});
+  return box;
+}
+function render(){
+  document.documentElement.style.setProperty('--c',COLORS[kid]);
+  $('kids').replaceChildren(...S.names.map((n,i)=>btn(MARKS[i]+' '+n,i===kid,()=>{kid=i;render()})));
+  $('face').innerHTML=FACES[kid];
+  $('who').textContent=S.names[kid]+'ちゃん';
+  $('pt').textContent=S.bal[kid];
+  $('tabs').replaceChildren(...['⭐ ためる','🎁 つかう','📖 りれき'].map((t,i)=>btn(t,i===tab,()=>{tab=i;render()})));
+  $('tabs').style.display=editing?'none':'';
+  $('ed').textContent=editing?'✅ 編集をおわる':'✏️ なまえ・おてつだい・ごほうびを編集';
+  if(editing){
+    // 入力中は画面を作り直さない
+    if(!$('view').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')$('view').replaceChildren(editor());
+    return}
+  if(tab<2){
+    const g=el('div',null,'grid');
+    S[tab?'use':'earn'].forEach(it=>{
+      const short=tab&&S.bal[kid]<it.p;
+      const b=btn('',false,()=>ask(it,tab?-it.p:it.p));
+      if(short)b.className='no';
+      b.append(el('i',it.i),el('span',it.n),el('em',short?'あと'+(it.p-S.bal[kid])+'pt':(tab?'':'+')+it.p+'pt'));
+      g.append(b)});
+    $('view').replaceChildren(g);
+  }else{
+    const u=el('ul');
+    S.log.filter(x=>x.kid===kid).reverse().forEach(e=>{
+      const li=el('li'),s=el('span',e.i+' '+e.name);
+      s.append(el('small',new Date(e.t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));
+      li.append(s,el('b',(e.pt>0?'+':'')+e.pt),btn('とりけす',false,()=>ask2('↩️','「'+e.name+'」をとりけす？',()=>change(x=>{
+        const t=x.log.find(y=>y.id===e.id);if(!t)return;x.bal[t.kid]-=t.pt;x.log=x.log.filter(y=>y!==t)}))));
+      u.append(li)});
+    if(!u.children.length)u.append(el('li','まだ きろくが ありません'));
+    $('view').replaceChildren(u);
+  }
+}
+function ask2(icon,text,fn){$('mi').textContent=icon;$('mp').textContent=text;pending=fn;$('mc').style.display='';$('modal').style.display='flex'}
+function notice(icon,text){ask2(icon,text,null);$('mc').style.display='none'}
+function ask(it,pt){
+  const k=kid;
+  if(S.bal[k]+pt<0){notice(it.i,'あと '+(-pt-S.bal[k])+'ポイントで こうかんできるよ');return}
+  ask2(it.i,S.names[k]+'ちゃん：'+it.n+(pt>0?'　ポイントをつける？':'　'+-pt+'ポイントで こうかんする？'),async()=>{
+    let ok=true;
+    const saved=await change(x=>{ok=x.bal[k]+pt>=0;if(!ok)return;x.bal[k]+=pt;x.log.push({id:uid(),kid:k,i:it.i,name:it.n,pt,t:Date.now()});x.log=x.log.slice(-500)});
+    if(!saved)return;
+    if(!ok){notice('😢','ポイントが足りません');return}
+    confetti();notice('🎉',pt>0?'すごい！ +'+pt+'ポイント':'こうかんしたよ！たのしんでね');
+  });
+}
+$('mc').onclick=()=>$('modal').style.display='none';
+$('mo').onclick=()=>{$('modal').style.display='none';const f=pending;pending=null;f&&f()};
+$('ed').onclick=()=>{editing=!editing;document.activeElement.blur();render()};
+render();
+
+if(typeof firebaseConfig==='undefined')notice('⚙️','設定ファイル config.js が まだありません');
+else{
+  const app=initializeApp(firebaseConfig),auth=getAuth(app);
+  db=getFirestore(app);ref=doc(db,'family','data');
+  $('login').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
+    try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value)}catch(x){$('err').textContent='ログインできません（'+x.code+'）'}};
+  let stop;
+  onAuthStateChanged(auth,user=>{
+    $('login').style.display=user?'none':'flex';ready=!!user;if(stop)stop();
+    if(user)stop=onSnapshot(ref,d=>{if(d.exists())S=JSON.parse(d.data().json);render()},x=>notice('⚠️','読み込めません。ルールを確認してください（'+x.code+'）'));
+  });
+}
+</script>
+</body>
+</html>
